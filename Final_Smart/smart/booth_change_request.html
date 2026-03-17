@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Booth Change Request</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background-color: #f0f8ff;
+    }
+    .form-box {
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 30px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+<div class="form-box">
+  <h3 class="text-center">Request Booth Change</h3>
+  <div id="statusMessage" class="mb-3"></div>
+  <form id="boothForm">
+    <div class="mb-3">
+      <label for="newBooth" class="form-label">Select New Booth</label>
+      <select class="form-select" id="newBooth" required>
+        <option value="">-- Select --</option>
+        <option>Booth 1</option>
+        <option>Booth 2</option>
+        <option>Booth 3</option>
+        <option>Booth 4</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">Submit Request</button>
+  </form>
+</div>
+
+<script>
+  const voterId = sessionStorage.getItem("voterId");
+  const voterName = sessionStorage.getItem("voterName");
+  const currentBooth = sessionStorage.getItem("voterBooth");
+  const boothForm = document.getElementById("boothForm");
+  const statusMessage = document.getElementById("statusMessage");
+
+  // Redirect if not logged in
+  if (!voterId) {
+    alert("Please login first");
+    window.location.href = "voter_login.html";
+  }
+
+  // Load existing requests
+  let requests = JSON.parse(localStorage.getItem("boothRequests")) || [];
+
+  // Check if current voter has already made a request
+  let myRequest = requests.find(r => r.voterId === voterId);
+
+  function updateUI() {
+    if (myRequest) {
+      boothForm.style.display = "none";
+      if (myRequest.status === "Pending") {
+        statusMessage.innerHTML = `<div class="alert alert-warning">Your booth change request is pending approval.</div>`;
+      } else if (myRequest.status === "Rejected") {
+        statusMessage.innerHTML = `<div class="alert alert-danger">Your booth change request was rejected.</div>`;
+      } else if (myRequest.status === "Accepted") {
+        statusMessage.innerHTML = `<div class="alert alert-success">Your booth change request has been accepted. Redirecting to voting page...</div>`;
+        // Update booth in sessionStorage
+        sessionStorage.setItem("voterBooth", myRequest.toBooth);
+        // Redirect after 2 seconds
+        setTimeout(() => {
+          window.location.href = "voting_page.html";
+        }, 2000);
+      }
+    }
+  }
+
+  updateUI();
+
+  boothForm.addEventListener("submit", e => {
+    e.preventDefault();
+
+    const newBooth = document.getElementById("newBooth").value;
+
+    if (!newBooth) {
+      alert("Please select a booth");
+      return;
+    }
+
+    if (newBooth === currentBooth) {
+      alert("You are already assigned to this booth");
+      return;
+    }
+
+    if (myRequest && myRequest.status === "Pending") {
+      alert("You already have a pending request.");
+      return;
+    }
+
+    // Add new request
+    const newRequest = {
+      voterId,
+      name: voterName,
+      fromBooth: currentBooth,
+      toBooth: newBooth,
+      status: "Pending"
+    };
+
+    requests.push(newRequest);
+    localStorage.setItem("boothRequests", JSON.stringify(requests));
+
+    // Update current request and UI
+    myRequest = newRequest;
+    updateUI();
+  });
+</script>
+
+</body>
+</html>
